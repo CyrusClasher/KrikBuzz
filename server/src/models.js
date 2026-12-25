@@ -41,6 +41,7 @@ const ballSchema = new mongoose.Schema(
     ballInOver: { type: Number, required: true },
     legal: { type: Boolean, required: true },
     batsman: { type: String, required: true },
+    nonStriker: { type: String, default: "" },
     bowler: { type: String, required: true },
     runsOffBat: { type: Number, default: 0 },
     extras: { type: Number, default: 0 },

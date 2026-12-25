@@ -191,6 +191,26 @@ export default function App() {
     rec.start();
   };
 
+  const ballCircleStyle = (b) => {
+    let bg = "#1e3a5f";
+    if (b.wicket) bg = "#d92d20";
+    else if (b.runsOffBat === 6) bg = "#16a34a";
+    else if (b.runsOffBat === 4) bg = "#2563eb";
+    else if (b.extraType !== "none") bg = "#d97706";
+    return {
+      width: 30,
+      height: 30,
+      borderRadius: "50%",
+      background: bg,
+      color: "#fff",
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 11,
+      fontWeight: 700,
+    };
+  };
+
   const activeInn = scorecard
     ? scorecard.currentInnings === 1
       ? scorecard.innings1
@@ -206,6 +226,7 @@ export default function App() {
         padding: 12,
       }}
     >
+      {/*
       <header
         style={{
           background: "#0b1f3a",
@@ -242,7 +263,208 @@ export default function App() {
           <p>Loading match scorecard...</p>
         )}
       </header>
+      */}
+      <header
+        style={{
+          background: "#0b1f3a",
+          color: "#fff",
+          borderRadius: 12,
+          padding: 14,
+          marginBottom: 12,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            fontSize: 11,
+            opacity: 0.85,
+            marginBottom: 10,
+          }}
+        >
+          <strong>KRIKBUZZ LIVE</strong>
+          <span role="status" aria-live="polite">
+            {status === "live" ? "● LIVE" : `◌ ${status.toUpperCase()}`}
+          </span>
+        </div>
 
+        {scorecard && activeInn ? (
+          <div aria-live="polite">
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: 8,
+              }}
+            >
+              <div style={{ textAlign: "left" }}>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>
+                  {scorecard.teamA}
+                </div>
+                <div style={{ fontSize: 22, fontWeight: 800 }}>
+                  {scorecard.innings1.runs}/{scorecard.innings1.wickets}
+                </div>
+                <div style={{ fontSize: 12, opacity: 0.85 }}>
+                  ({scorecard.innings1.overs} ov)
+                </div>
+              </div>
+
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>
+                  {scorecard.teamB}
+                </div>
+                {scorecard.currentInnings === 1 ? (
+                  <div style={{ fontSize: 13, opacity: 0.8, marginTop: 6 }}>
+                    Yet to bat
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ fontSize: 22, fontWeight: 800 }}>
+                      {scorecard.innings2.runs}/{scorecard.innings2.wickets}
+                    </div>
+                    <div style={{ fontSize: 12, opacity: 0.85 }}>
+                      ({scorecard.innings2.overs} ov)
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                fontSize: 12,
+                marginTop: 10,
+                paddingTop: 8,
+                borderTop: "1px solid rgba(255,255,255,0.15)",
+              }}
+            >
+              <span>
+                CRR: <strong>{scorecard.crr}</strong>
+              </span>
+              {scorecard.rrr !== null && (
+                <span>
+                  RRR: <strong>{scorecard.rrr}</strong>
+                </span>
+              )}
+              {scorecard.target !== null && (
+                <span>
+                  Need <strong>{scorecard.runsNeeded}</strong> off{" "}
+                  <strong>{scorecard.ballsRemaining}</strong>
+                </span>
+              )}
+              <span>
+                P&apos;ship:{" "}
+                <strong>
+                  {activeInn.partnership.runs} ({activeInn.partnership.balls})
+                </strong>
+              </span>
+            </div>
+
+            {activeInn.lastWicket && (
+              <div style={{ fontSize: 11, opacity: 0.85, marginTop: 4 }}>
+                Last Wkt: {activeInn.lastWicket.batsman}{" "}
+                {activeInn.lastWicket.runs}({activeInn.lastWicket.balls}){" "}
+                {activeInn.lastWicket.wicketType} b{" "}
+                {activeInn.lastWicket.bowler}
+              </div>
+            )}
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 8,
+                marginTop: 10,
+                paddingTop: 8,
+                borderTop: "1px solid rgba(255,255,255,0.15)",
+                fontSize: 12,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 10, opacity: 0.7, marginBottom: 4 }}>
+                  BATTERS
+                </div>
+                {activeInn.currentBatters.map((bt) => (
+                  <div
+                    key={bt.name}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      marginBottom: 2,
+                    }}
+                  >
+                    <span>
+                      {bt.name}
+                      {bt.onStrike ? "*" : ""}
+                    </span>
+                    <span>
+                      <strong>{bt.runs}</strong>({bt.balls})
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <div style={{ fontSize: 10, opacity: 0.7, marginBottom: 4 }}>
+                  BOWLER (O · R-W · ECON)
+                </div>
+                {activeInn.currentBowler ? (
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between" }}
+                  >
+                    <span>{activeInn.currentBowler.name}</span>
+                    <span>
+                      {activeInn.currentBowler.overs} ·{" "}
+                      {activeInn.currentBowler.rw} ·{" "}
+                      {activeInn.currentBowler.economy}
+                    </span>
+                  </div>
+                ) : (
+                  <span style={{ opacity: 0.7 }}>—</span>
+                )}
+              </div>
+            </div>
+
+            <div
+              style={{
+                marginTop: 10,
+                paddingTop: 8,
+                borderTop: "1px solid rgba(255,255,255,0.15)",
+              }}
+            >
+              <div style={{ fontSize: 10, opacity: 0.7, marginBottom: 6 }}>
+                THIS OVER
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  gap: 6,
+                  flexWrap: "wrap",
+                  minHeight: 30,
+                }}
+              >
+                {activeInn.currentOverBalls.length === 0 ? (
+                  <span style={{ fontSize: 12, opacity: 0.7 }}>
+                    New over starting...
+                  </span>
+                ) : (
+                  activeInn.currentOverBalls.map((b) => (
+                    <span key={b.seq} style={ballCircleStyle(b)}>
+                      {b.label}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p>Loading match scorecard...</p>
+        )}
+      </header>
       {!user ? (
         <form
           onSubmit={submitAuth}

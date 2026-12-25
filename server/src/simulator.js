@@ -156,6 +156,34 @@ async function settleOverPredictions(matchId, cycle, innings, over, wsHub) {
   });
 }
 
+function resolveCreaseBatters(innBalls, lineup) {
+  if (innBalls.length === 0) {
+    return { striker: lineup[0], nonStriker: lineup[1] };
+  }
+  const prev = innBalls[innBalls.length - 1];
+  const wicketsSoFar = innBalls.filter((b) => b.wicket).length;
+  let striker = prev.batsman;
+  let nonStriker = prev.nonStriker || lineup[1];
+
+  if (prev.wicket) {
+    striker = lineup[Math.min(wicketsSoFar + 1, lineup.length - 1)];
+  } else {
+    const runsCrossed =
+      prev.extraType === "bye" || prev.extraType === "legbye"
+        ? prev.totalRuns
+        : prev.runsOffBat;
+    if (runsCrossed % 2 === 1) {
+      [striker, nonStriker] = [nonStriker, striker];
+    }
+  }
+
+  if (prev.legal && prev.ballInOver === 6) {
+    [striker, nonStriker] = [nonStriker, striker];
+  }
+
+  return { striker, nonStriker };
+}
+
 export async function bowlNextBall(matchId, wsHub, customOutcome = null) {
   const match = await Match.findOne({ matchId });
   if (!match) throw new Error("Match not found");
@@ -215,7 +243,8 @@ export async function bowlNextBall(matchId, wsHub, customOutcome = null) {
   const ballInOver = outcome.legal
     ? (innStats.legalBalls % 6) + 1
     : innStats.legalBalls % 6;
-  const batsman = batters[Math.min(innStats.wickets, batters.length - 1)];
+  // const batsman = batters[Math.min(innStats.wickets, batters.length - 1)];
+  const { striker, nonStriker } = resolveCreaseBatters(innBalls, batters);
   const bowler = bowlers[bowlers.length - 1 - (over % 5)];
 
   const updatedMatch = await Match.findOneAndUpdate(
@@ -232,7 +261,8 @@ export async function bowlNextBall(matchId, wsHub, customOutcome = null) {
     over,
     ballInOver,
     legal: outcome.legal,
-    batsman,
+    batsman: striker,
+    nonStriker,
     bowler,
     runsOffBat: outcome.runsOffBat,
     extras: outcome.extras,
