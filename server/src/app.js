@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
+// import mongoose from "mongoose";
 import { User, Match, Ball, Prediction, ChatMessage } from "./models.js";
 import { BUCKETS, computeMatchScorecard } from "./scorecard.js";
 import { moderateChatMessage, answerMatchQuestion } from "./ai.js";
@@ -86,17 +86,15 @@ export function createApp(wsHub) {
       const passwordHash = await bcrypt.hash(password, 10);
       const user = await User.create({ email, passwordHash, name, role });
       const token = signToken(user);
-      res
-        .status(201)
-        .json({
-          token,
-          user: {
-            id: user._id,
-            email: user.email,
-            name: user.name,
-            role: user.role,
-          },
-        });
+      res.status(201).json({
+        token,
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        },
+      });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -162,12 +160,10 @@ export function createApp(wsHub) {
         over < 0 ||
         !BUCKETS.includes(bucket)
       ) {
-        return res
-          .status(400)
-          .json({
-            error:
-              "Valid innings (1|2), over (>=0), and bucket (0-5|6-10|11+) required",
-          });
+        return res.status(400).json({
+          error:
+            "Valid innings (1|2), over (>=0), and bucket (0-5|6-10|11+) required",
+        });
       }
       const match = await Match.findOne({ matchId: req.params.id }).lean();
       if (!match) return res.status(404).json({ error: "Match not found" });
@@ -252,12 +248,10 @@ export function createApp(wsHub) {
     }
     const mod = await moderateChatMessage(text);
     if (!mod.allowed) {
-      return res
-        .status(422)
-        .json({
-          error: "Message blocked by moderation",
-          reason: mod.reason || "Policy violation",
-        });
+      return res.status(422).json({
+        error: "Message blocked by moderation",
+        reason: mod.reason || "Policy violation",
+      });
     }
     const msg = await ChatMessage.create({
       matchId: req.params.id,
@@ -314,31 +308,31 @@ export function createApp(wsHub) {
   return app;
 }
 
-let vercelApp;
-let mongoConnection;
+// let vercelApp;
+// let mongoConnection;
 
-export default async function handler(req, res) {
-  const mongoUri = process.env.MONGO_URI;
-  if (!mongoUri) {
-    throw new Error("MONGO_URI must be configured in the Vercel environment");
-  }
+// export default async function handler(req, res) {
+//   const mongoUri = process.env.MONGO_URI;
+//   if (!mongoUri) {
+//     throw new Error("MONGO_URI must be configured in the Vercel environment");
+//   }
 
-  if (mongoose.connection.readyState !== 1) {
-    if (!mongoConnection) {
-      mongoConnection = mongoose.connect(mongoUri).catch((error) => {
-        mongoConnection = null;
-        throw error;
-      });
-    }
-    await mongoConnection;
-  }
+//   if (mongoose.connection.readyState !== 1) {
+//     if (!mongoConnection) {
+//       mongoConnection = mongoose.connect(mongoUri).catch((error) => {
+//         mongoConnection = null;
+//         throw error;
+//       });
+//     }
+//     await mongoConnection;
+//   }
 
-  if (!vercelApp) {
-    vercelApp = createApp({
-      // Vercel Functions cannot host the persistent WebSocket hub.
-      broadcast() {},
-    });
-  }
+//   if (!vercelApp) {
+//     vercelApp = createApp({
+//       // Vercel Functions cannot host the persistent WebSocket hub.
+//       broadcast() {},
+//     });
+//   }
 
-  return vercelApp(req, res);
-}
+//   return vercelApp(req, res);
+// }

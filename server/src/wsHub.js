@@ -8,10 +8,9 @@ export function createWsHub(server) {
   let pub = null;
   let sub = null;
 
-  const redisUrl = process.env.KV_URL || process.env.REDIS_URL;
-  if (redisUrl) {
-    pub = new Redis(redisUrl);
-    sub = new Redis(redisUrl);
+  if (process.env.REDIS_URL) {
+    pub = new Redis(process.env.REDIS_URL);
+    sub = new Redis(process.env.REDIS_URL);
     sub.psubscribe("match:*");
     sub.on("pmessage", (_pattern, channel, raw) => {
       const matchId = channel.slice("match:".length);
