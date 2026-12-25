@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import { User, Match, Ball, Prediction, ChatMessage } from "./models.js";
 import { BUCKETS, computeMatchScorecard } from "./scorecard.js";
 import { moderateChatMessage, answerMatchQuestion } from "./ai.js";
@@ -311,4 +312,33 @@ export function createApp(wsHub) {
   );
 
   return app;
+}
+
+let vercelApp;
+let mongoConnection;
+
+export default async function handler(req, res) {
+  const mongoUri = process.env.MONGO_URI;
+  if (!mongoUri) {
+    throw new Error("MONGO_URI must be configured in the Vercel environment");
+  }
+
+  if (mongoose.connection.readyState !== 1) {
+    if (!mongoConnection) {
+      mongoConnection = mongoose.connect(mongoUri).catch((error) => {
+        mongoConnection = null;
+        throw error;
+      });
+    }
+    await mongoConnection;
+  }
+
+  if (!vercelApp) {
+    vercelApp = createApp({
+      // Vercel Functions cannot host the persistent WebSocket hub.
+      broadcast() {},
+    });
+  }
+
+  return vercelApp(req, res);
 }
